@@ -1,7 +1,9 @@
 package com.clementcogo.mtgdeckassistant.service.impl;
 
+import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.ScryfallClient;
+import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallAutocompleteRaw;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardRaw;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCollectionRequest;
@@ -21,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class ScryfallServiceImplTest {
+ class ScryfallServiceImplTest {
 
     @Mock
     private ScryfallClient scryfallClient;
@@ -89,6 +91,56 @@ public class ScryfallServiceImplTest {
         assertThat(request2.getIdentifiers()).hasSize(25);
         assertThat(request2.getIdentifiers().getFirst()).containsEntry("name","Thought Vessel");
         assertThat(collection.getCollectionData()).hasSize(2);
+    }
+
+    @Test
+    void getCardAutocomplete_shouldReturnMatchingCards() {
+        // ARRANGE
+        String query = "sol";
+        List<String> result = List.of("Sol Ring", "Sol Test");
+        ScryfallAutocompleteRaw autocomplete = new ScryfallAutocompleteRaw();
+        autocomplete.setResult(result);
+        autocomplete.setTotalValues(2);
+        when(scryfallClient.getCardAutocomplete(query)).thenReturn(autocomplete);
+        // ACT
+        CardAutocompleteResponse response = scryfallService.getCardAutocomplete(query);
+        // ASSERT
+        assertThat(response).isNotNull();
+        verify(scryfallClient).getCardAutocomplete(query);
+        assertThat(response.getResults()).isEqualTo(autocomplete.getResult());
+        assertThat(response.getTotalCards()).isEqualTo(autocomplete.getTotalValues());
+    }
+
+    @Test
+    void getCardAutocomplete_shouldReturnEmptyResultsWhenNoMatch() {
+        // ARRANGE
+        String query = "azodzkdaodkzaodza";
+        List<String> result = List.of();
+        ScryfallAutocompleteRaw autocomplete = new ScryfallAutocompleteRaw();
+        autocomplete.setResult(result);
+        autocomplete.setTotalValues(0);
+        when(scryfallClient.getCardAutocomplete(query)).thenReturn(autocomplete);
+        // ACT
+        CardAutocompleteResponse response = scryfallService.getCardAutocomplete(query);
+        // ASSERT
+        assertThat(response).isNotNull();
+        verify(scryfallClient).getCardAutocomplete(query);
+        assertThat(response.getResults()).isEqualTo(autocomplete.getResult());
+        assertThat(response.getTotalCards()).isEqualTo(autocomplete.getTotalValues());
+    }
+
+    @Test
+    void getCardAutocomplete_shouldNotCallScryfallWhenQueryIsInvalid() {
+        // ARRANGE
+        String query = "";
+        // ACT
+        CardAutocompleteResponse response = scryfallService.getCardAutocomplete(query);
+        // ASSERT
+        assertThat(response).isNotNull();
+        assertThat(response.getResults()).isEmpty();
+        verifyNoInteractions(scryfallClient);
+        assertThat(response.getTotalCards()).isZero();
+
     }
 
 }

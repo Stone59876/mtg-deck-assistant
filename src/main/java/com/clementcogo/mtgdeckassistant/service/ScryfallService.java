@@ -1,5 +1,6 @@
 package com.clementcogo.mtgdeckassistant.service;
 
+import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.SearchPageResponse;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
@@ -12,4 +13,6 @@ public interface ScryfallService {
     SearchPageResponse searchScryfall(String query, String order, int limit, int page);
 
     ScryfallCardCollection getCardCollectionByNames(List<String> cardNames);
+
+    CardAutocompleteResponse getCardAutocomplete(String query);
 }

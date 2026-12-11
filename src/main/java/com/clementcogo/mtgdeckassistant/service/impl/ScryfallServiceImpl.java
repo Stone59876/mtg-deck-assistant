@@ -1,12 +1,10 @@
 package com.clementcogo.mtgdeckassistant.service.impl;
 
+import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.SearchPageResponse;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.ScryfallClient;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardRaw;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCollectionRequest;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallSearchResponseRaw;
+import com.clementcogo.mtgdeckassistant.integration.scryfall.model.*;
 import com.clementcogo.mtgdeckassistant.service.ScryfallService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -21,7 +19,9 @@ public class ScryfallServiceImpl implements ScryfallService {
 
     private final ScryfallClient scryfallClient;
     private static final int COLLECTION_BATCH_SIZE = 75;
-    private static final int SEARCH_BATCH_SIZE = 175;
+    //private static final int SEARCH_BATCH_SIZE = 175;
+    private static final int AUTOCOMPLETE_MIN_LENGTH = 2;
+    private static final int AUTOCOMPLETE_MAX_LENGTH = 100;
 
     public ScryfallServiceImpl(ScryfallClient scryfallClient) {
         this.scryfallClient = scryfallClient;
@@ -87,5 +87,17 @@ public class ScryfallServiceImpl implements ScryfallService {
         collection.setCollectionData(allCards);
         collection.setNotFound(notFound);
         return collection;
+    }
+
+    @Override
+    @Cacheable(cacheNames = "scryfallAutocomplete", key = "#query.trim().toLowerCase()", condition = "#query != null && !#query.isBlank()" + " && #query.trim().length() >= " + AUTOCOMPLETE_MIN_LENGTH
+            + " && #query.trim().length() <= " + AUTOCOMPLETE_MAX_LENGTH)
+    public CardAutocompleteResponse getCardAutocomplete(String query) {
+        if (query != null && !query.isBlank() && query.trim().length() >= AUTOCOMPLETE_MIN_LENGTH && query.trim().length() <= AUTOCOMPLETE_MAX_LENGTH) {
+            ScryfallAutocompleteRaw response = scryfallClient.getCardAutocomplete(query.trim().toLowerCase());
+            return new CardAutocompleteResponse(response.getTotalValues(), response.getResult());
+        } else {
+            return new CardAutocompleteResponse(0, List.of());
+        }
     }
 }

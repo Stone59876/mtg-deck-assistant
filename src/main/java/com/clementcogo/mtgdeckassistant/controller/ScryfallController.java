@@ -1,5 +1,6 @@
 package com.clementcogo.mtgdeckassistant.controller;
 
+import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.SearchPageResponse;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
@@ -35,6 +36,12 @@ public class ScryfallController {
     public ScryfallCardCollection getCollection(@Valid @RequestBody List<String> request) {
         return scryfallService.getCardCollectionByNames(request);
     }
+
+    @GetMapping("/autocomplete")
+    public CardAutocompleteResponse getCardAutocomplete(@RequestParam String query) {
+        return scryfallService.getCardAutocomplete(query);
+    }
+
 
 
 }

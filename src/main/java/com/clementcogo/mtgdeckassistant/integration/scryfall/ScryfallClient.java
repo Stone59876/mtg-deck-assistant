@@ -2,10 +2,7 @@ package com.clementcogo.mtgdeckassistant.integration.scryfall;
 
 import com.clementcogo.mtgdeckassistant.exception.NotFoundException;
 import com.clementcogo.mtgdeckassistant.exception.RateLimitException;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardRaw;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCollectionRequest;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallSearchResponseRaw;
+import com.clementcogo.mtgdeckassistant.integration.scryfall.model.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -55,6 +52,18 @@ public class ScryfallClient {
             }
             return collection;
         }
+    }
+
+    public ScryfallAutocompleteRaw getCardAutocomplete(String query) {
+        ScryfallAutocompleteRaw autocomplete = defaultClient.get().uri(uriBuilder -> uriBuilder.path("/cards/autocomplete").queryParam("q", query).build()).accept(APPLICATION_JSON).retrieve().onStatus(status -> status.value() == 404, (httpRequest, response) -> {
+            throw new NotFoundException("Scryfall: autocomplete of card not found: " + query);
+        }).onStatus(status -> status.value() == 429, (httpRequest, response) -> {
+            throw new RateLimitException("Scryfall rate limit exceeded : " + response.getStatusText());
+        }).body(ScryfallAutocompleteRaw.class);
+        if (autocomplete == null) {
+            throw new NotFoundException("Scryfall autocomplete search returned 0 result with query :" + query);
+        }
+        return autocomplete;
     }
 
 }
