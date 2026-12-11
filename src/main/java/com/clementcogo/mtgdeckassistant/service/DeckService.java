@@ -37,5 +37,7 @@ public interface DeckService {
 
     DeckResponse updateDeck(Long deckId, UpdateDeckRequest request);
 
+    AllDecksResponse getAllDecks();
+
     void deleteDeck(Long deckId);
 }

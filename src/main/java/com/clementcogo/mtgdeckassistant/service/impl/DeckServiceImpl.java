@@ -364,4 +364,13 @@ public class DeckServiceImpl implements DeckService {
         deckRepository.delete(deck);
     }
 
+    @Override
+    public AllDecksResponse getAllDecks() {
+        List<Deck> decks = deckRepository.findAll();
+        List<DeckResponse> allDecksResponse = new ArrayList<>();
+        for(Deck deck:decks){
+            allDecksResponse.add(toDeckResponse(deck));
+        }
+        return new AllDecksResponse(allDecksResponse);
+    }
 }

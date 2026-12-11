@@ -3,6 +3,9 @@ package com.clementcogo.mtgdeckassistant.service;
 import com.clementcogo.mtgdeckassistant.dto.request.DeckSuggestionRequest;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckStatsResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckSuggestionResponse;
+import com.clementcogo.mtgdeckassistant.dto.response.SlotDetailsResponse;
+
+import java.util.List;
 
 /**
  * Orchestrateur du projet
@@ -24,4 +27,6 @@ public interface DeckAssistantService {
     DeckSuggestionResponse getSuggestion(Long id, DeckSuggestionRequest request);
 
     DeckStatsResponse getDeckStats(Long deckId);
+
+    List<SlotDetailsResponse> getCardsWithDetails(Long deckId);
 }

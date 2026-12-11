@@ -1,10 +1,7 @@
 package com.clementcogo.mtgdeckassistant.service.impl;
 
 import com.clementcogo.mtgdeckassistant.dto.request.DeckSuggestionRequest;
-import com.clementcogo.mtgdeckassistant.dto.response.AssistantSuggestionResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.DeckStatsResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.DeckSuggestionResponse;
+import com.clementcogo.mtgdeckassistant.dto.response.*;
 import com.clementcogo.mtgdeckassistant.entities.Deck;
 import com.clementcogo.mtgdeckassistant.entities.DeckSlot;
 import com.clementcogo.mtgdeckassistant.enumeration.Format;
@@ -150,6 +147,31 @@ public class DeckAssistantServiceImpl implements DeckAssistantService {
         response.setNotFound(notFound);
         return response;
     }
+
+    @Override
+    public List<SlotDetailsResponse> getCardsWithDetails(Long deckId) {
+        Deck deck = deckService.getEntityByDeckId(deckId);
+        List<String> cardNames = deck.getCardNames();
+        ScryfallCardCollection result = scryfallService.getCardCollectionByNames(cardNames);
+        Map<String, ScryfallCardRaw> cardsByName = new HashMap<>();
+        List<String> notFound = new ArrayList<>();
+        for (ScryfallCardRaw scryfallCardRaw : result.getCollectionData()) {
+            cardsByName.put(scryfallCardRaw.getName().trim().toLowerCase(), scryfallCardRaw);
+        }
+        if (result.getNotFound() != null) {
+            for (Map<String, String> failed : result.getNotFound()) {
+                notFound.add(failed.get("name"));
+            }
+        }
+        List<SlotDetailsResponse> slotDetailsResponses = new ArrayList<>();
+        for (DeckSlot card : deck.getSlots()) {
+            ScryfallCardRaw cardDetails = cardsByName.get(card.getCardName().trim().toLowerCase());
+            SlotDetailsResponse slotDetail = new SlotDetailsResponse(card.getId(), card.getCardName(), card.getQty(),cardDetails.getType_line());
+            slotDetailsResponses.add(slotDetail);
+        }
+        return slotDetailsResponses;
+    }
+
 
 
 }
