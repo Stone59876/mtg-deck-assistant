@@ -1,5 +1,6 @@
 package com.clementcogo.mtgdeckassistant.service;
 
+import com.clementcogo.mtgdeckassistant.dto.request.AddCardRequest;
 import com.clementcogo.mtgdeckassistant.dto.request.DeckSuggestionRequest;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckStatsResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckSuggestionResponse;
@@ -29,4 +30,6 @@ public interface DeckAssistantService {
     DeckStatsResponse getDeckStats(Long deckId);
 
     List<SlotDetailsResponse> getCardsWithDetails(Long deckId);
+
+    SlotDetailsResponse addCardToDeckWithDetails(Long deckId, AddCardRequest request);
 }

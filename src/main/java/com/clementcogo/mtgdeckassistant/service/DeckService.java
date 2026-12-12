@@ -15,7 +15,7 @@ public interface DeckService {
 
     DeckResponse getById(Long id);
 
-    DeckResponse addCardToDeck(Long id, AddCardRequest request);
+    SlotResponse addCardToDeck(Long id, AddCardRequest request);
 
     ImportResultResponse importDeckList(Long id, String decklist, boolean mergeDuplicates);
 

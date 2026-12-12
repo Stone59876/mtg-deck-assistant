@@ -51,16 +51,18 @@ public class DeckServiceImpl implements DeckService {
     }
 
     @Override
-    public DeckResponse addCardToDeck(Long id, AddCardRequest request) {
+    public SlotResponse addCardToDeck(Long id, AddCardRequest request) {
         Deck deck = getEntityByDeckId(id);
         String cardName = request.getCardName().trim();
         boolean mergeDuplicates = !deck.getFormat().equals(Format.COMMANDER);
-        boolean alreadyExist = upsertCard(deck, cardName, request.getQty(), mergeDuplicates);
+        UpsertCardResult result = upsertCard(deck, cardName, request.getQty(), mergeDuplicates);
+        DeckSlot deckSlot = result.slot();
+        boolean alreadyExist = result.alreadyExist();
         if (!mergeDuplicates && alreadyExist) {
             throw new ConflictException("Impossible d'ajouter cette carte car elle existe déjà dans le deck Commander, la carte est : " + cardName);
         }
-        Deck saved = deckRepository.save(deck);
-        return toDeckResponse(saved);
+        deckRepository.flush();
+        return new SlotResponse(deckSlot.getId(),deckSlot.getCardName(),deckSlot.getQty());
     }
 
     @Override
@@ -69,7 +71,7 @@ public class DeckServiceImpl implements DeckService {
         DecklistParseResult parseResult = parseDeckList(decklist);
         ImportResultResponse response = new ImportResultResponse(id, parseResult.getIgnoredLines(), parseResult.getInvalidLines());
         for (DeckSlot deckslot : parseResult.getSlots()) {
-            boolean alreadyExist = upsertCard(deck, deckslot.getCardName(), deckslot.getQty(), mergeDuplicates);
+            boolean alreadyExist = upsertCard(deck, deckslot.getCardName(), deckslot.getQty(), mergeDuplicates).alreadyExist();
             if (alreadyExist) {
                 if (mergeDuplicates) {
                     response.incrementUpdatedSlots();
@@ -86,32 +88,35 @@ public class DeckServiceImpl implements DeckService {
         return response;
     }
 
-    private boolean upsertCard(Deck deck, String cardName, int qty, boolean mergeDuplicates) {
+    private record UpsertCardResult(DeckSlot slot, boolean alreadyExist) {}
+
+    private UpsertCardResult upsertCard(Deck deck, String cardName, int qty, boolean mergeDuplicates) {
         cardName = cardName.trim();
         boolean alreadyExist;
         if (cardName.isBlank()) {
             throw new IllegalArgumentException("Nom de carte vide");
         }
+        DeckSlot slot;
         Optional<DeckSlot> deckSlot = deckSlotRepository.findByDeckIdAndCardName(deck.getId(), cardName);
         if (deckSlot.isPresent()) {
             // carte existante
             alreadyExist = true;
-            DeckSlot slot = deckSlot.get();
+            slot = deckSlot.get();
             if (mergeDuplicates) {
-                //on augmente la quantité car on merge
+                //on augmente la quantité, car on merge
                 int newQty = slot.getQty() + qty;
                 validateCardQuantity(deck, slot, newQty);
                 slot.setQty(newQty);
                 deck.setUpdatedAt();
             }
         } else {
-            // nouvelle carte a ajouter
-            DeckSlot newCard = new DeckSlot(cardName, qty);
-            validateCardQuantity(deck, newCard, qty);
-            deck.addSlot(newCard);
+            // nouvelle carte à ajouter
+            slot = new DeckSlot(cardName, qty);
+            validateCardQuantity(deck, slot, qty);
+            deck.addSlot(slot);
             alreadyExist = false;
         }
-        return alreadyExist;
+        return new UpsertCardResult(slot,alreadyExist);
     }
 
     public DecklistParseResult parseDeckList(String decklist) {

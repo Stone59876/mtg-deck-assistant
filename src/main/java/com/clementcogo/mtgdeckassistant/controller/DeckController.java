@@ -44,8 +44,8 @@ public class DeckController {
 
     @PostMapping("/{id}/cards")
     @ResponseStatus(HttpStatus.CREATED)
-    public DeckResponse addCardToDeck(@PathVariable Long id, @Valid @RequestBody AddCardRequest request) {
-        return deckService.addCardToDeck(id, request);
+    public SlotDetailsResponse addCardToDeck(@PathVariable Long id, @Valid @RequestBody AddCardRequest request) {
+        return deckAssistantService.addCardToDeckWithDetails(id, request);
     }
 
     @GetMapping("/{id}/cards")
