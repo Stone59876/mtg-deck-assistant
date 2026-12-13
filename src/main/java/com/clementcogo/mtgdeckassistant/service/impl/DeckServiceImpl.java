@@ -71,19 +71,21 @@ public class DeckServiceImpl implements DeckService {
         DecklistParseResult parseResult = parseDeckList(decklist);
         ImportResultResponse response = new ImportResultResponse(id, parseResult.getIgnoredLines(), parseResult.getInvalidLines());
         for (DeckSlot deckslot : parseResult.getSlots()) {
-            boolean alreadyExist = upsertCard(deck, deckslot.getCardName(), deckslot.getQty(), mergeDuplicates).alreadyExist();
-            if (alreadyExist) {
-                if (mergeDuplicates) {
-                    response.incrementUpdatedSlots();
+            try {
+                boolean alreadyExist = upsertCard(deck, deckslot.getCardName(), deckslot.getQty(), mergeDuplicates).alreadyExist();
+                if (alreadyExist) {
+                    if (mergeDuplicates) {
+                        response.incrementUpdatedSlots();
+                    } else {
+                        response.incrementDuplicateLines();
+                    }
                 } else {
-                    response.incrementDuplicateLines();
+                    response.incrementAddedSlots();
                 }
-            } else {
-                response.incrementAddedSlots();
+            } catch (IllegalArgumentException | BadRequestException e) {
+                response.incrementInvalidLines();
             }
-
         }
-
         deckRepository.save(deck);
         return response;
     }

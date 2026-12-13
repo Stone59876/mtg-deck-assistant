@@ -2,10 +2,7 @@ package com.clementcogo.mtgdeckassistant.service.impl;
 
 import com.clementcogo.mtgdeckassistant.dto.request.CreateDeckRequest;
 import com.clementcogo.mtgdeckassistant.dto.request.UpdateCardRequest;
-import com.clementcogo.mtgdeckassistant.dto.response.DeckResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.DeckValidationResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.SetCommanderResponse;
-import com.clementcogo.mtgdeckassistant.dto.response.SlotResponse;
+import com.clementcogo.mtgdeckassistant.dto.response.*;
 import com.clementcogo.mtgdeckassistant.entities.Deck;
 import com.clementcogo.mtgdeckassistant.entities.DeckSlot;
 import com.clementcogo.mtgdeckassistant.enumeration.Format;
@@ -343,6 +340,96 @@ class DeckServiceImplTest {
         assertThat(response.getTotalCards()).isEqualTo(100);
         assertThat(response.getDuplicateCards()).isEmpty();
         verify(deckRepository).findById(deckId);
+    }
+
+    @Test
+    void importDeckList_shouldMergeDuplicatesWhenEnabled() {
+        // ARRANGE
+        Long deckId = 1L;
+        String decklist = "5 Island\n1 Sol Ring\n1 Counterspell";
+        Deck deck = new Deck("Test", Format.COMMANDER);
+        DeckSlot deckSlot = new DeckSlot("Island", 10);
+        deck.addSlot(deckSlot);
+        ReflectionTestUtils.setField(deck, "id", deckId);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Island")).thenReturn(Optional.of(deckSlot));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId, "Sol Ring")).thenReturn(Optional.empty());
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId, "Counterspell")).thenReturn(Optional.empty());
+        // ACT
+        ImportResultResponse response = deckService.importDeckList(deckId,decklist,true);
+        // ASSERT
+        assertThat(response.getAddedSlots()).isEqualTo(2);
+        assertThat(response.getUpdatedSlots()).isEqualTo(1);
+        assertThat(response.getDeckId()).isEqualTo(deckId);
+        assertThat(response.getDuplicateLines()).isZero();
+        assertThat(response.getInvalidLines()).isZero();
+        assertThat(response.getIgnoredLines()).isZero();
+        assertThat(deckSlot.getQty()).isEqualTo(15);
+        assertThat(deck.getSlots()).hasSize(3);
+        verify(deckRepository).findById(deckId);
+        verify(deckRepository).save(deck);
+    }
+
+    @Test
+    void importDeckList_shouldIgnoreDuplicatesWhenDisabled() {
+        // ARRANGE
+        Long deckId = 1L;
+        String decklist = "5 Island\n1 Sol Ring\n1 Counterspell";
+        Deck deck = new Deck("Test", Format.COMMANDER);
+        DeckSlot deckSlot = new DeckSlot("Island", 10);
+        deck.addSlot(deckSlot);
+        ReflectionTestUtils.setField(deck, "id", deckId);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Island")).thenReturn(Optional.of(deckSlot));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId, "Sol Ring")).thenReturn(Optional.empty());
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId, "Counterspell")).thenReturn(Optional.empty());
+        // ACT
+        ImportResultResponse response = deckService.importDeckList(deckId,decklist,false);
+        // ASSERT
+        assertThat(response.getAddedSlots()).isEqualTo(2);
+        assertThat(response.getUpdatedSlots()).isZero();
+        assertThat(response.getDeckId()).isEqualTo(deckId);
+        assertThat(response.getDuplicateLines()).isOne();
+        assertThat(response.getInvalidLines()).isZero();
+        assertThat(response.getIgnoredLines()).isZero();
+        assertThat(deckSlot.getQty()).isEqualTo(10);
+        assertThat(deck.getSlots()).hasSize(3);
+        verify(deckRepository).findById(deckId);
+        verify(deckRepository).save(deck);
+    }
+
+    @Test
+    void importDeckList_shouldContinueWhenCardQuantityIsInvalid() {
+        // ARRANGE
+        Long deckId = 1L;
+        String decklist = """
+                5 Island
+                1 Sol Ring
+                3 Rhystic Study
+                1 Counterspell
+                """;
+        Deck deck = new Deck("Test", Format.COMMANDER);
+        DeckSlot deckSlot = new DeckSlot("Sol Ring", 1);
+        deck.addSlot(deckSlot);
+        ReflectionTestUtils.setField(deck, "id", deckId);
+        when(deckRepository.findById(deckId)).thenReturn(Optional.of(deck));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Island")).thenReturn(Optional.empty());
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Sol Ring")).thenReturn(Optional.of(deckSlot));
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Rhystic Study")).thenReturn(Optional.empty());
+        when(deckSlotRepository.findByDeckIdAndCardName(deckId,"Counterspell")).thenReturn(Optional.empty());
+        // ACT
+        ImportResultResponse response = deckService.importDeckList(deckId,decklist,true);
+        // ASSERT
+        assertThat(response.getAddedSlots()).isEqualTo(2);
+        assertThat(response.getUpdatedSlots()).isZero();
+        assertThat(response.getDeckId()).isEqualTo(deckId);
+        assertThat(response.getDuplicateLines()).isZero();
+        assertThat(response.getInvalidLines()).isEqualTo(2);
+        assertThat(response.getIgnoredLines()).isZero();
+        assertThat(deckSlot.getQty()).isEqualTo(1);
+        assertThat(deck.getSlots()).hasSize(3);
+        verify(deckRepository).findById(deckId);
+        verify(deckRepository).save(deck);
     }
 
 }

@@ -71,15 +71,23 @@ public class ImportResultResponse {
         ignoredLines++;
     }
 
-    public int getInvalidLine() {
+    public int getInvalidLines() {
         return invalidLines;
     }
 
-    public void setInvalidLine(int invalidLine) {
-        this.invalidLines = invalidLine;
+    public void setInvalidLines(int invalidLines) {
+        this.invalidLines = invalidLines;
     }
 
-    public void incrementInvalidLine() {
+    public int getDuplicateLines() {
+        return duplicateLines;
+    }
+
+    public void setDuplicateLines(int duplicateLines) {
+        this.duplicateLines = duplicateLines;
+    }
+
+    public void incrementInvalidLines() {
         invalidLines++;
     }
 
