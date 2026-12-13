@@ -15,4 +15,6 @@ public interface ScryfallService {
     ScryfallCardCollection getCardCollectionByNames(List<String> cardNames);
 
     CardAutocompleteResponse getCardAutocomplete(String query);
+
+    boolean isValidCommander(String cardName);
 }

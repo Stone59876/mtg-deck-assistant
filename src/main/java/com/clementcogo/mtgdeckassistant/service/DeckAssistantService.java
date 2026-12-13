@@ -2,8 +2,10 @@ package com.clementcogo.mtgdeckassistant.service;
 
 import com.clementcogo.mtgdeckassistant.dto.request.AddCardRequest;
 import com.clementcogo.mtgdeckassistant.dto.request.DeckSuggestionRequest;
+import com.clementcogo.mtgdeckassistant.dto.request.SetCommanderRequest;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckStatsResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.DeckSuggestionResponse;
+import com.clementcogo.mtgdeckassistant.dto.response.SetCommanderResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.SlotDetailsResponse;
 
 import java.util.List;
@@ -32,4 +34,6 @@ public interface DeckAssistantService {
     List<SlotDetailsResponse> getCardsWithDetails(Long deckId);
 
     SlotDetailsResponse addCardToDeckWithDetails(Long deckId, AddCardRequest request);
+
+    SetCommanderResponse setCommanderWithValidation(Long deckId, SetCommanderRequest request);
 }

@@ -23,7 +23,7 @@ public class ScryfallClient {
 
     public ScryfallSearchResponseRaw searchScryfall(String query, String order, int page) {
         ScryfallSearchResponseRaw search = defaultClient.get().uri(uriBuilder -> uriBuilder.path("/cards/search").queryParam("order", order).queryParam("q", query).queryParam("page", page).build()).accept(APPLICATION_JSON).retrieve().onStatus(status -> status.value() == 404, (request, response) -> {
-            throw new NotFoundException("Scryfall search endpoint not found");
+            throw new NotFoundException("Scryfall search endpoint returned 404 not found");
         }).onStatus(status -> status.value() == 429, (request, response) -> {
             throw new RateLimitException("Scryfall rate limit exceeded : " + response.getStatusText());
         }).body(ScryfallSearchResponseRaw.class);

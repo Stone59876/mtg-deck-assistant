@@ -73,7 +73,7 @@ public class DeckController {
     @PutMapping("/{id}/commander")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SetCommanderResponse setCommander(@PathVariable Long id, @RequestBody SetCommanderRequest request) {
-        return deckService.setCommander(id, request.getCardName());
+        return deckAssistantService.setCommanderWithValidation(id, request);
     }
 
     @GetMapping("/{id}/commander")

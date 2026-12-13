@@ -3,6 +3,7 @@ package com.clementcogo.mtgdeckassistant.service.impl;
 import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.SearchPageResponse;
+import com.clementcogo.mtgdeckassistant.exception.NotFoundException;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.ScryfallClient;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.model.*;
 import com.clementcogo.mtgdeckassistant.service.ScryfallService;
@@ -98,6 +99,27 @@ public class ScryfallServiceImpl implements ScryfallService {
             return new CardAutocompleteResponse(response.getTotalValues(), response.getResult());
         } else {
             return new CardAutocompleteResponse(0, List.of());
+        }
+    }
+
+    @Override
+    @Cacheable(
+            cacheNames = "validCommander",
+            key = "#cardName.trim().toLowerCase()",
+            condition = "#cardName != null && !#cardName.isBlank()"
+    )
+    public boolean isValidCommander(String cardName) {
+        if(cardName != null && !cardName.isBlank()) {
+            String query = "!\"%s\" is:commander legal:commander";
+            query = String.format(query, cardName.trim());
+            try{
+                SearchPageResponse search = searchScryfall(query,"edhrec",1,1);
+                return search.getTotalCards() > 0;
+            } catch(NotFoundException exception) {
+                return false;
+            }
+        } else{
+            throw new IllegalArgumentException("cardName cannot be null or blank:" + cardName);
         }
     }
 }

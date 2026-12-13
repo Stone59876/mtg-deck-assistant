@@ -2,11 +2,10 @@ package com.clementcogo.mtgdeckassistant.service.impl;
 
 import com.clementcogo.mtgdeckassistant.dto.response.CardAutocompleteResponse;
 import com.clementcogo.mtgdeckassistant.dto.response.CardPreviewResponse;
+import com.clementcogo.mtgdeckassistant.dto.response.SearchPageResponse;
+import com.clementcogo.mtgdeckassistant.exception.NotFoundException;
 import com.clementcogo.mtgdeckassistant.integration.scryfall.ScryfallClient;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallAutocompleteRaw;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardCollection;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCardRaw;
-import com.clementcogo.mtgdeckassistant.integration.scryfall.model.ScryfallCollectionRequest;
+import com.clementcogo.mtgdeckassistant.integration.scryfall.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -143,4 +142,40 @@ import static org.mockito.Mockito.*;
 
     }
 
+    @Test
+    void isValidCommander_shouldReturnTrueWhenCommanderIsValid() {
+        // ARRANGE
+        String query = "!\"Edgar Markov\" is:commander legal:commander";
+        ScryfallSearchResponseRaw result = new ScryfallSearchResponseRaw();
+        result.setTotalCards(1);
+        List<ScryfallCardRaw> searchData = List.of(new ScryfallCardRaw());
+        result.setSearchData(searchData);
+        when(scryfallClient.searchScryfall(query,"edhrec",1)).thenReturn(result);
+        // ACT
+        boolean response = scryfallService.isValidCommander("Edgar Markov");
+        // ASSERT
+        assertThat(response).isTrue();
+        verify(scryfallClient).searchScryfall(query,"edhrec",1);
+    }
+
+    @Test
+    void isValidCommander_shouldReturnFalseWhenCardIsNotEligible() {
+        // ARRANGE
+        String query = "!\"Sol Ring\" is:commander legal:commander";
+        when(scryfallClient.searchScryfall(query,"edhrec",1)).thenThrow(NotFoundException.class);
+        // ACT
+        boolean response = scryfallService.isValidCommander("Sol Ring");
+        // ASSERT
+        assertThat(response).isFalse();
+        verify(scryfallClient).searchScryfall(query,"edhrec",1);
+    }
+
+    @Test
+    void isValidCommander_shouldThrowWhenCardNameIsInvalid() {
+        // ARRANGE
+        // ACT + ASSERT
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> scryfallService.isValidCommander("      "));
+        assertThat(exception.getMessage()).isEqualTo("cardName cannot be null or blank:      ");
+        verifyNoInteractions(scryfallClient);
+    }
 }

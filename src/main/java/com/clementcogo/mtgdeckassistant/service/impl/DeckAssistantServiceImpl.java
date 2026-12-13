@@ -2,10 +2,12 @@ package com.clementcogo.mtgdeckassistant.service.impl;
 
 import com.clementcogo.mtgdeckassistant.dto.request.AddCardRequest;
 import com.clementcogo.mtgdeckassistant.dto.request.DeckSuggestionRequest;
+import com.clementcogo.mtgdeckassistant.dto.request.SetCommanderRequest;
 import com.clementcogo.mtgdeckassistant.dto.response.*;
 import com.clementcogo.mtgdeckassistant.entities.Deck;
 import com.clementcogo.mtgdeckassistant.entities.DeckSlot;
 import com.clementcogo.mtgdeckassistant.enumeration.Format;
+import com.clementcogo.mtgdeckassistant.exception.BadRequestException;
 import com.clementcogo.mtgdeckassistant.exception.NotFoundException;
 import com.clementcogo.mtgdeckassistant.integration.gemini.model.RawScryfallQuery;
 import com.clementcogo.mtgdeckassistant.integration.gemini.model.ScryfallQuerySuggestions;
@@ -183,6 +185,14 @@ public class DeckAssistantServiceImpl implements DeckAssistantService {
         request.setCardName(scryfallResponse.getName());
         SlotResponse slotResponse = deckService.addCardToDeck(deckId,request);
         return new SlotDetailsResponse(slotResponse.getId(),scryfallResponse.getName(),slotResponse.getQty(),scryfallResponse.getTypeLine());
+    }
+
+    @Override
+    public SetCommanderResponse setCommanderWithValidation(Long deckId, SetCommanderRequest request) {
+        if(!scryfallService.isValidCommander(request.getCardName())) {
+            throw new BadRequestException("Card is not a valid commander");
+        }
+        return deckService.setCommander(deckId, request.getCardName().trim());
     }
 
 
